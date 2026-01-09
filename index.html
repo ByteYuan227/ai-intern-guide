@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI 推理引擎实习项目指南</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;700&display=swap"
+        rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans SC', sans-serif;
+            background-color: #F9F8F6;
+            /* Warm Neutral Background */
+            color: #4A4A4A;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #F1F0EA;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #D1CEC7;
+            border-radius: 4px;
+        }
+
+        /* Chart Container Utilities */
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 600px;
+            /* Max width constraint */
+            height: 350px;
+            /* Responsive height base */
+            margin: 0 auto;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 400px;
+            }
+        }
+
+        /* Flowchart Node Styling */
+        .flow-node {
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .flow-node:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        }
+
+        .flow-line {
+            width: 2px;
+            background-color: #E2E8F0;
+            margin: 0 auto;
+        }
+
+        /* Soft Card Styling */
+        .soft-card {
+            background-color: #FFFFFF;
+            border: 1px solid #E5E5E5;
+            box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05);
+            border-radius: 0.75rem;
+        }
+
+        .soft-card:hover {
+            border-color: #D4D4D4;
+        }
+
+        /* Tab Active State */
+        .tab-active {
+            background-color: #E07A5F;
+            color: white;
+        }
+
+        .tab-inactive {
+            background-color: #F3F4F6;
+            color: #6B7280;
+        }
+
+        .tab-inactive:hover {
+            background-color: #E5E7EB;
+        }
+    </style>
+    <!-- Chosen Palette: Warm Neutrals & Earth Tones (Cream #F9F8F6, Charcoal #4A4A4A, Terra Cotta #E07A5F, Sage #81B29A, Slate Blue #6D8A96) -->
+    <!-- Application Structure Plan: The app is designed as a strategic consulting dashboard for a CS student. It begins with a high-level market overview (Landscape), moves to a capability analysis (Skill Radar), details each option (Project Cards), and concludes with an interactive decision support tool (Flowchart). This structure mirrors the decision-making process: Understand context -> Evaluate self -> Analyze options -> Make decision. -->
+    <!-- Visualization & Content Choices: 
+        1. Market Landscape (Scatter Plot): Goal: Compare. Method: Chart.js Scatter. Justification: Shows the trade-off between "Popularity" (Competition) and "Difficulty" (Barrier to Entry) without SVG.
+        2. Skill Stack (Radar Chart): Goal: Relationships. Method: Chart.js Radar. Justification: Visualizes the multi-dimensional skill requirements (Python vs C++ vs Systems) for each project.
+        3. Decision Path (HTML Flowchart): Goal: Organize. Method: HTML/CSS Flexbox. Justification: Guides user logic without Mermaid/SVG.
+        4. Project Cards (Interactive Grid): Goal: Inform. Method: HTML/JS filtering. Justification: Clean presentation of qualitative data (Pros/Cons).
+    -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+</head>
+
+<body class="antialiased selection:bg-orange-200 selection:text-orange-900">
+
+    <!-- Navigation / Header -->
+    <header class="bg-white border-b border-gray-200 sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <div class="flex items-center">
+                    <span class="text-2xl font-bold text-gray-800 tracking-tight">AI<span
+                            class="text-[#E07A5F]">实习</span>向导</span>
+                </div>
+                <nav class="hidden md:flex space-x-8">
+                    <a href="#landscape"
+                        class="text-gray-500 hover:text-[#E07A5F] px-3 py-2 rounded-md text-sm font-medium transition-colors">全景分析</a>
+                    <a href="#skills"
+                        class="text-gray-500 hover:text-[#E07A5F] px-3 py-2 rounded-md text-sm font-medium transition-colors">技能匹配</a>
+                    <a href="#projects"
+                        class="text-gray-500 hover:text-[#E07A5F] px-3 py-2 rounded-md text-sm font-medium transition-colors">项目详情</a>
+                    <a href="#decision"
+                        class="text-gray-500 hover:text-[#E07A5F] px-3 py-2 rounded-md text-sm font-medium transition-colors">选型决策</a>
+                </nav>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-16">
+
+        <!-- Intro Section -->
+        <section class="text-center space-y-4">
+            <h1 class="text-4xl md:text-5xl font-bold text-gray-900 leading-tight">
+                LLM 推理引擎开源项目<br>
+                <span class="text-[#6D8A96]">实习竞争力分析报告</span>
+            </h1>
+            <p class="max-w-2xl mx-auto text-lg text-gray-600">
+                作为 CS 本科生，选择正确的开源项目是进入 AI 领域的关键跳板。
+                本指南将深度对比 <strong>vLLM, TensorRT-LLM, SGLang, LM Cache</strong>，帮你找到最适合新手且具竞争力的切入点。
+            </p>
+        </section>
+
+        <!-- Section 1: Landscape Analysis (Scatter Plot) -->
+        <section id="landscape" class="scroll-mt-24">
+            <div class="mb-6">
+                <h2 class="text-2xl font-bold text-gray-800 border-l-4 border-[#E07A5F] pl-4">竞争格局全景图</h2>
+                <p class="mt-2 text-gray-600">
+                    此图展示了各项目的<strong>社区热度</strong>（横轴）与<strong>上手难度</strong>（纵轴）。
+                    <br>
+                    <span class="text-sm text-gray-500">* 圆点大小代表该项目在当前招聘市场中的简历“含金量”权重。</span>
+                </p>
+            </div>
+
+            <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+                <div class="chart-container">
+                    <canvas id="landscapeChart"></canvas>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-6 text-sm text-gray-600 bg-gray-50 p-4 rounded-lg">
+                    <div>
+                        <strong class="text-[#E07A5F]">热门区 (高热度):</strong> vLLM 是目前的行业标准，生态最完善，但竞争者也最多。
+                    </div>
+                    <div>
+                        <strong class="text-[#6D8A96]">硬核区 (高难度):</strong> TensorRT-LLM 背靠 NVIDIA，技术壁垒最高，掌握后职业护城河极深。
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 2: Skill Fit (Radar Chart) -->
+        <section id="skills" class="scroll-mt-24">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <!-- Text Context -->
+                <div class="lg:col-span-1 space-y-6">
+                    <div>
+                        <h2 class="text-2xl font-bold text-gray-800 border-l-4 border-[#81B29A] pl-4">技能树匹配</h2>
+                        <p class="mt-4 text-gray-600">
+                            不同的项目对底层技术栈的要求截然不同。请根据你目前的技能储备选择最容易产出成果（PR）的方向。
+                        </p>
+                    </div>
+
+                    <div class="space-y-4">
+                        <div class="p-4 bg-white rounded-lg border border-gray-200 cursor-pointer hover:border-[#81B29A] transition-colors"
+                            onclick="highlightSkill('python')">
+                            <h3 class="font-bold text-gray-800 flex items-center">
+                                <span class="w-3 h-3 bg-blue-500 rounded-full mr-2"></span> Python & 系统胶水
+                            </h3>
+                            <p class="text-sm text-gray-500 mt-1">
+                                适合 vLLM 和 SGLang。侧重于 Model Runner 逻辑、API Server 和分布式调度。
+                            </p>
+                        </div>
+                        <div class="p-4 bg-white rounded-lg border border-gray-200 cursor-pointer hover:border-[#81B29A] transition-colors"
+                            onclick="highlightSkill('cpp')">
+                            <h3 class="font-bold text-gray-800 flex items-center">
+                                <span class="w-3 h-3 bg-green-500 rounded-full mr-2"></span> C++ & CUDA
+                            </h3>
+                            <p class="text-sm text-gray-500 mt-1">
+                                适合 TensorRT-LLM。侧重于算子优化、内存管理和极致性能压榨。
+                            </p>
+                        </div>
+                        <div class="p-4 bg-white rounded-lg border border-gray-200 cursor-pointer hover:border-[#81B29A] transition-colors"
+                            onclick="highlightSkill('sys')">
+                            <h3 class="font-bold text-gray-800 flex items-center">
+                                <span class="w-3 h-3 bg-purple-500 rounded-full mr-2"></span> 分布式系统 & 缓存
+                            </h3>
+                            <p class="text-sm text-gray-500 mt-1">
+                                适合 LM Cache。侧重于 KV Cache 的传输、存储与跨节点调度。
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Radar Chart -->
+                <div
+                    class="lg:col-span-2 bg-white p-6 rounded-xl shadow-sm border border-gray-100 flex items-center justify-center">
+                    <div class="chart-container">
+                        <canvas id="skillChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 3: Deep Dive Cards -->
+        <section id="projects" class="scroll-mt-24">
+            <div class="mb-6 flex flex-col md:flex-row justify-between items-end">
+                <div>
+                    <h2 class="text-2xl font-bold text-gray-800 border-l-4 border-[#6D8A96] pl-4">项目深度解析</h2>
+                    <p class="mt-2 text-gray-600">点击卡片查看详细的实习建议。</p>
+                </div>
+
+                <!-- Filter Controls -->
+                <div class="flex space-x-2 mt-4 md:mt-0 bg-gray-100 p-1 rounded-lg">
+                    <button class="px-4 py-2 text-sm font-medium rounded-md shadow-sm bg-white text-gray-800"
+                        onclick="filterProjects('all', this)">全部</button>
+                    <button class="px-4 py-2 text-sm font-medium rounded-md text-gray-500 hover:text-gray-800"
+                        onclick="filterProjects('beginner', this)">新手友好</button>
+                    <button class="px-4 py-2 text-sm font-medium rounded-md text-gray-500 hover:text-gray-800"
+                        onclick="filterProjects('hardcore', this)">硬核进阶</button>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6" id="projectGrid">
+                <!-- vLLM Card -->
+                <div class="soft-card p-6 project-card group" data-category="beginner">
+                    <div class="flex justify-between items-start mb-4">
+                        <h3 class="text-xl font-bold text-gray-900">vLLM</h3>
+                        <span class="px-2 py-1 bg-blue-100 text-blue-700 text-xs font-semibold rounded-full">最热门</span>
+                    </div>
+                    <p class="text-gray-600 mb-4 text-sm leading-relaxed">
+                        目前最流行的开源 LLM 推理引擎。以 PagedAttention 闻名。代码库更新极快，Issue 极多。
+                    </p>
+                    <div class="space-y-3 mb-6">
+                        <div class="flex items-start">
+                            <span class="text-green-500 mr-2">●</span>
+                            <span class="text-sm text-gray-700"><strong>优势：</strong>社区极其活跃，新手文档较好，容易找到简单的 Issue（Good
+                                First Issue）。</span>
+                        </div>
+                        <div class="flex items-start">
+                            <span class="text-red-500 mr-2">●</span>
+                            <span class="text-sm text-gray-700"><strong>劣势：</strong>竞争激烈，简单的 PR 可能还没提交就被别人抢了。</span>
+                        </div>
+                        <div class="flex items-start">
+                            <span class="text-[#E07A5F] mr-2">●</span>
+                            <span class="text-sm text-gray-700"><strong>简历建议：</strong>关注新模型的适配或外围工具链的集成。</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SGLang Card -->
+                <div class="soft-card p-6 project-card group" data-category="beginner">
+                    <div class="flex justify-between items-start mb-4">
+                        <h3 class="text-xl font-bold text-gray-900">SGLang</h3>
+                        <span
+                            class="px-2 py-1 bg-purple-100 text-purple-700 text-xs font-semibold rounded-full">潜力股</span>
+                    </div>
+                    <p class="text-gray-600 mb-4 text-sm leading-relaxed">
+                        LMSYS 团队出品，主打 Structured Generation 和 RadixAttention。架构比 vLLM 更灵活高效。
+                    </p>
+                    <div class="space-y-3 mb-6">
+                        <div class="flex items-start">
+                            <span class="text-green-500 mr-2">●</span>
+                            <span class="text-sm text-gray-700"><strong>优势：</strong>代码结构清晰，处于快速上升期，核心贡献者更容易被注意到。</span>
+                        </div>
+                        <div class="flex items-start">
+                            <span class="text-green-500 mr-2">●</span>
+                            <span class="text-sm text-gray-700"><strong>优势：</strong>适合对编译器技术（Compiler）感兴趣的同学。</span>
+                        </div>
+                        <div class="flex items-start">
+                            <span class="text-[#E07A5F] mr-2">●</span>
+                            <span class="text-sm text-gray-700"><strong>简历建议：</strong>研究其 RadixAttention 机制并尝试优化。</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TensorRT-LLM Card -->
+                <div class="soft-card p-6 project-card group" data-category="hardcore">
+                    <div class="flex justify-between items-start mb-4">
+                        <h3 class="text-xl font-bold text-gray-900">TensorRT-LLM</h3>
+                        <span class="px-2 py-1 bg-green-100 text-green-700 text-xs font-semibold rounded-full">NVIDIA
+                            官方</span>
+                    </div>
+                    <p class="text-gray-600 mb-4 text-sm leading-relaxed">
+                        NVIDIA 针对 GPU 的深度优化库。大量使用 C++ 和 CUDA。性能是业界的标杆。
+                    </p>
+                    <div class="space-y-3 mb-6">
+                        <div class="flex items-start">
+                            <span class="text-green-500 mr-2">●</span>
+                            <span class="text-sm text-gray-700"><strong>优势：</strong>含金量极高，掌握它意味着你懂底层优化，大厂硬通货。</span>
+                        </div>
+                        <div class="flex items-start">
+                            <span class="text-red-500 mr-2">●</span>
+                            <span class="text-sm text-gray-700"><strong>劣势：</strong>环境配置难，调试难，C++ 模板编程劝退。</span>
+                        </div>
+                        <div class="flex items-start">
+                            <span class="text-[#E07A5F] mr-2">●</span>
+                            <span class="text-sm text-gray-700"><strong>简历建议：</strong>仅建议 C++ 基础扎实的同学尝试，否则容易受挫。</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- LM Cache Card -->
+                <div class="soft-card p-6 project-card group" data-category="hardcore">
+                    <div class="flex justify-between items-start mb-4">
+                        <h3 class="text-xl font-bold text-gray-900">LM Cache</h3>
+                        <span
+                            class="px-2 py-1 bg-orange-100 text-orange-700 text-xs font-semibold rounded-full">系统与存储</span>
+                    </div>
+                    <p class="text-gray-600 mb-4 text-sm leading-relaxed">
+                        专注于解决长上下文场景下的 KV Cache 传输与共享问题。
+                    </p>
+                    <div class="space-y-3 mb-6">
+                        <div class="flex items-start">
+                            <span class="text-green-500 mr-2">●</span>
+                            <span class="text-sm text-gray-700"><strong>优势：</strong>切入点非常垂直且独特（存储/网络），竞争不如 vLLM
+                                激烈。</span>
+                        </div>
+                        <div class="flex items-start">
+                            <span class="text-green-500 mr-2">●</span>
+                            <span class="text-sm text-gray-700"><strong>优势：</strong>适合对分布式系统（System）感兴趣而非纯 AI
+                                算法的同学。</span>
+                        </div>
+                        <div class="flex items-start">
+                            <span class="text-[#E07A5F] mr-2">●</span>
+                            <span class="text-sm text-gray-700"><strong>简历建议：</strong>展示你对系统瓶颈（IO/Network）的理解。</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 4: Decision Tree (Interactive Flow) -->
+        <section id="decision" class="bg-gray-50 rounded-2xl p-8 border border-gray-200">
+            <div class="text-center mb-8">
+                <h2 class="text-2xl font-bold text-gray-800">该如何选择？</h2>
+                <p class="text-gray-600 mt-2">点击下方的选项，生成你的推荐路径。</p>
+            </div>
+
+            <!-- Flowchart Container -->
+            <div class="max-w-2xl mx-auto">
+                <!-- Step 1 -->
+                <div class="flex flex-col items-center">
+                    <div class="flow-node bg-[#E07A5F] text-white px-6 py-3 rounded-lg font-bold shadow-md z-10">
+                        你的 C++ 和 CUDA 基础如何？
+                    </div>
+                    <div class="h-8 flow-line"></div>
+                </div>
+
+                <!-- Branching -->
+                <div class="flex justify-between w-full relative">
+                    <!-- Left Path (Weak C++) -->
+                    <div class="flex flex-col items-center w-1/2">
+                        <div class="w-full border-t-2 border-gray-200 absolute top-0 left-0" style="width: 50%;"></div>
+                        <div class="h-6 w-0.5 bg-gray-200 absolute top-0 left-1/4"></div>
+
+                        <div class="mt-6 flow-node bg-white border border-gray-300 px-4 py-2 rounded-lg text-sm text-gray-700 shadow-sm hover:border-gray-400"
+                            onclick="showResult('vllm_sglang')">
+                            一般 / 偏好 Python
+                        </div>
+                        <div class="h-6 flow-line"></div>
+                        <div
+                            class="flow-node bg-white border border-gray-300 px-4 py-2 rounded-lg text-sm text-gray-700 shadow-sm text-center">
+                            是否对编译器/底层系统感兴趣？
+                        </div>
+                        <div class="flex w-full justify-around mt-4">
+                            <button class="text-xs bg-gray-200 px-2 py-1 rounded hover:bg-gray-300 transition"
+                                onclick="showResult('sglang')">是 (SGLang)</button>
+                            <button class="text-xs bg-gray-200 px-2 py-1 rounded hover:bg-gray-300 transition"
+                                onclick="showResult('vllm')">否 (vLLM)</button>
+                        </div>
+                    </div>
+
+                    <!-- Right Path (Strong C++) -->
+                    <div class="flex flex-col items-center w-1/2">
+                        <div class="w-full border-t-2 border-gray-200 absolute top-0 right-0" style="width: 50%;"></div>
+                        <div class="h-6 w-0.5 bg-gray-200 absolute top-0 right-1/4"></div>
+
+                        <div class="mt-6 flow-node bg-white border border-gray-300 px-4 py-2 rounded-lg text-sm text-gray-700 shadow-sm hover:border-gray-400"
+                            onclick="showResult('trt')">
+                            非常扎实 / 硬核
+                        </div>
+                        <div class="h-6 flow-line"></div>
+                        <div
+                            class="flow-node bg-white border border-gray-300 px-4 py-2 rounded-lg text-sm text-gray-700 shadow-sm text-center">
+                            想做大厂基建还是创新架构？
+                        </div>
+                        <div class="flex w-full justify-around mt-4">
+                            <button class="text-xs bg-gray-200 px-2 py-1 rounded hover:bg-gray-300 transition"
+                                onclick="showResult('trt')">大厂 (TRT-LLM)</button>
+                            <button class="text-xs bg-gray-200 px-2 py-1 rounded hover:bg-gray-300 transition"
+                                onclick="showResult('lmcache')">创新 (LM Cache)</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Result Box -->
+                <div id="recommendation-box"
+                    class="mt-8 p-6 bg-white border-l-4 border-[#81B29A] rounded-r-lg shadow-sm hidden transition-all duration-500 opacity-0 transform translate-y-4">
+                    <h3 class="font-bold text-lg text-gray-800 mb-2">💡 推荐结果：<span id="rec-title"></span></h3>
+                    <p class="text-gray-600 text-sm" id="rec-desc"></p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Final Summary -->
+        <section class="bg-[#F5F2EB] p-8 rounded-xl text-center">
+            <h2 class="text-xl font-bold text-gray-800 mb-4">除了这些，还有推荐吗？</h2>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-left">
+                <div class="bg-white p-4 rounded shadow-sm">
+                    <h4 class="font-bold text-[#6D8A96]">llama.cpp</h4>
+                    <p class="text-xs text-gray-500 mt-2">如果你想玩端侧部署（手机/Mac），这是绝对的王者。纯 C++，不依赖 Python，非常适合学习底层推理逻辑。</p>
+                </div>
+                <div class="bg-white p-4 rounded shadow-sm">
+                    <h4 class="font-bold text-[#6D8A96]">MLC-LLM</h4>
+                    <p class="text-xs text-gray-500 mt-2">陈天奇老师团队的项目。侧重于机器学习编译（TVM）。如果你对 Compiler 感兴趣，这个含金量极高。</p>
+                </div>
+                <div class="bg-white p-4 rounded shadow-sm">
+                    <h4 class="font-bold text-[#6D8A96]">TGI (HuggingFace)</h4>
+                    <p class="text-xs text-gray-500 mt-2">Rust + Python。如果你喜欢 Rust 语言，或者想在 HuggingFace 生态中工作，可以看这个。</p>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="bg-white border-t border-gray-200 mt-16 py-8">
+        <div class="max-w-7xl mx-auto text-center text-gray-400 text-sm">
+            <p>Generated for CS Internship Guidance • Focus on Learning & Impact</p>
+        </div>
+    </footer>
+
+    <script>
+        // Data Store
+        const projectData = {
+            vllm: {
+                label: 'vLLM',
+                color: 'rgba(59, 130, 246, 0.7)', // Blue
+                desc: '推荐 vLLM。你是新手，或者希望通过 Python 快速切入。vLLM 社区最活跃，虽然竞争大，但只要能修好几个 Issue，简历认可度很高。'
+            },
+            trt: {
+                label: 'TensorRT-LLM',
+                color: 'rgba(16, 185, 129, 0.7)', // Green
+                desc: '推荐 TensorRT-LLM。既然你 C++ 功底扎实，就去挑战最难的。这能直接证明你的工程能力，是进入 NVIDIA 或高性能计算岗位的直通车。'
+            },
+            sglang: {
+                label: 'SGLang',
+                color: 'rgba(139, 92, 246, 0.7)', // Purple
+                desc: '推荐 SGLang。这是一个处于上升期的“潜力股”。架构优美，适合既懂一点系统又想做研究的同学。比 vLLM 更容易脱颖而出。'
+            },
+            lmcache: {
+                label: 'LM Cache',
+                color: 'rgba(249, 115, 22, 0.7)', // Orange
+                desc: '推荐 LM Cache。这是一个很独特的切入点。如果你对分布式系统、网络传输、存储感兴趣，这个项目比纯模型推理更适合你。'
+            }
+        };
+
+        // --- Chart 1: Landscape (Scatter) ---
+        const ctxLandscape = document.getElementById('landscapeChart').getContext('2d');
+        const landscapeChart = new Chart(ctxLandscape, {
+            type: 'bubble',
+            data: {
+                datasets: [{
+                    label: '项目分布',
+                    data: [
+                        { x: 90, y: 40, r: 25, label: 'vLLM (热门/中等难度)' },      // High Heat, Mid Difficulty
+                        { x: 50, y: 90, r: 20, label: 'TRT-LLM (硬核)' },           // Mid Heat, High Difficulty
+                        { x: 65, y: 60, r: 18, label: 'SGLang (潜力/中高难度)' },   // Mid-High Heat, Mid-High Difficulty
+                        { x: 30, y: 70, r: 15, label: 'LM Cache (垂直/高难度)' }    // Low Heat, High Difficulty
+                    ],
+                    backgroundColor: [
+                        projectData.vllm.color,
+                        projectData.trt.color,
+                        projectData.sglang.color,
+                        projectData.lmcache.color
+                    ],
+                    borderColor: 'rgba(0,0,0,0.1)',
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        backgroundColor: '#fff',
+                        titleColor: '#333',
+                        bodyColor: '#666',
+                        borderColor: '#ddd',
+                        borderWidth: 1,
+                        callbacks: {
+                            label: function (context) {
+                                return context.raw.label;
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        title: { display: true, text: '社区热度 / GitHub Stars (竞争激烈度)' },
+                        min: 10, max: 100,
+                        grid: { color: '#f3f4f6' }
+                    },
+                    y: {
+                        title: { display: true, text: '上手难度 / 技术门槛' },
+                        min: 20, max: 100,
+                        grid: { color: '#f3f4f6' }
+                    }
+                }
+            }
+        });
+
+        // --- Chart 2: Skills (Radar) ---
+        const ctxSkill = document.getElementById('skillChart').getContext('2d');
+        const skillChart = new Chart(ctxSkill, {
+            type: 'radar',
+            data: {
+                labels: ['Python', 'C++', 'CUDA', '系统架构', '社区协作'],
+                datasets: [
+                    {
+                        label: 'vLLM',
+                        data: [90, 50, 60, 70, 95],
+                        borderColor: projectData.vllm.color,
+                        backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                        borderWidth: 2
+                    },
+                    {
+                        label: 'TRT-LLM',
+                        data: [30, 95, 100, 60, 40],
+                        borderColor: projectData.trt.color,
+                        backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                        borderWidth: 2,
+                        hidden: true
+                    },
+                    {
+                        label: 'SGLang',
+                        data: [80, 60, 50, 85, 70],
+                        borderColor: projectData.sglang.color,
+                        backgroundColor: 'rgba(139, 92, 246, 0.1)',
+                        borderWidth: 2,
+                        hidden: true
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                elements: { line: { tension: 0.3 } },
+                scales: {
+                    r: {
+                        angleLines: { color: '#e5e7eb' },
+                        grid: { color: '#e5e7eb' },
+                        pointLabels: {
+                            font: { size: 12, family: "'Noto Sans SC', sans-serif" },
+                            color: '#4b5563'
+                        },
+                        ticks: { display: false }
+                    }
+                },
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: { padding: 20, usePointStyle: true }
+                    }
+                }
+            }
+        });
+
+        // --- Interactivity: Highlight Skills ---
+        function highlightSkill(type) {
+            // Reset all
+            skillChart.data.datasets.forEach(ds => ds.hidden = true);
+
+            if (type === 'python') {
+                skillChart.data.datasets[0].hidden = false; // vLLM
+                skillChart.data.datasets[2].hidden = false; // SGLang
+            } else if (type === 'cpp') {
+                skillChart.data.datasets[1].hidden = false; // TRT
+            } else if (type === 'sys') {
+                skillChart.data.datasets[0].hidden = false;
+                skillChart.data.datasets[2].hidden = false;
+            }
+            skillChart.update();
+        }
+        // Initial state: show all briefly then default to vLLM
+        setTimeout(() => {
+            skillChart.data.datasets.forEach(ds => ds.hidden = false);
+            skillChart.update();
+        }, 500);
+
+
+        // --- Interactivity: Filter Projects ---
+        function filterProjects(category, btn) {
+            // Button styles
+            const buttons = btn.parentElement.querySelectorAll('button');
+            buttons.forEach(b => {
+                b.classList.remove('bg-white', 'text-gray-800', 'shadow-sm');
+                b.classList.add('text-gray-500');
+            });
+            btn.classList.add('bg-white', 'text-gray-800', 'shadow-sm');
+            btn.classList.remove('text-gray-500');
+
+            // Card filtering
+            const cards = document.querySelectorAll('.project-card');
+            cards.forEach(card => {
+                if (category === 'all' || card.dataset.category === category) {
+                    card.style.display = 'block';
+                    card.classList.add('fade-in'); // simple animation class if defined
+                } else {
+                    card.style.display = 'none';
+                }
+            });
+        }
+
+        // --- Interactivity: Recommendation Logic ---
+        function showResult(key) {
+            const box = document.getElementById('recommendation-box');
+            const title = document.getElementById('rec-title');
+            const desc = document.getElementById('rec-desc');
+
+            let data = {};
+
+            // Logic mapping
+            if (key === 'vllm') data = projectData.vllm;
+            else if (key === 'trt') data = projectData.trt;
+            else if (key === 'sglang') data = projectData.sglang;
+            else if (key === 'lmcache') data = projectData.lmcache;
+            else if (key === 'vllm_sglang') {
+                // Temporary intermediate state
+                box.classList.add('hidden');
+                return;
+            }
+
+            title.innerText = data.label;
+            title.style.color = data.color.replace('0.7', '1');
+            desc.innerText = data.desc;
+
+            box.classList.remove('hidden');
+            // Small delay for fade in
+            setTimeout(() => {
+                box.classList.remove('opacity-0', 'translate-y-4');
+            }, 10);
+
+            // Scroll to result
+            box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+
+    </script>
+</body>
+
+</html>
